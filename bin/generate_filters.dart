@@ -89,12 +89,14 @@ List<int> hsvToRgb(double h, double s, double v) {
   ];
 }
 
+/// Ảnh thử màu 16:9 (960x540): lưới 24 ô Macbeth ColorChecker bên trái và
+/// 4 thanh chuyển sắc dọc (xám, đỏ, lục, lam; sáng ở trên, tối ở dưới) bên phải.
 img_lib.Image createColorChecker() {
-  final img = img_lib.Image(width: 800, height: 670);
-  // Tô nền màu xám than sang trọng (Charcoal)
+  final img = img_lib.Image(width: 960, height: 540);
+  // Tô nền màu xám than (Charcoal)
   img_lib.fill(img, color: img_lib.ColorRgb8(32, 32, 32));
 
-  final patchColors = [
+  const patchColors = [
     // Hàng 1
     [115, 82, 68], [194, 150, 130], [98, 122, 157], [87, 108, 67],
     [129, 128, 174], [103, 189, 170],
@@ -109,82 +111,64 @@ img_lib.Image createColorChecker() {
     [85, 85, 85], [52, 52, 52]
   ];
 
-  final patchSize = 100;
-  final gap = 16;
-  final startX = 60;
-  final startY = 40;
+  const patchSize = 110;
+  const gap = 12;
+  const startX = 28;
+  const startY = 32;
+  const gridHeight = 4 * patchSize + 3 * gap; // 476
 
-  // Vẽ lưới ô màu Macbeth
+  void box(int x1, int y1, int x2, int y2, int r, int g, int b) =>
+      img_lib.fillRect(img,
+          x1: x1, y1: y1, x2: x2, y2: y2, color: img_lib.ColorRgb8(r, g, b));
+
+  // Lưới ô màu Macbeth
   for (int row = 0; row < 4; row++) {
     for (int col = 0; col < 6; col++) {
-      final color = patchColors[row * 6 + col];
+      final c = patchColors[row * 6 + col];
       final x = startX + col * (patchSize + gap);
       final y = startY + row * (patchSize + gap);
-
-      // Vẽ viền đen bao quanh ô màu (2px rộng hơn)
-      img_lib.fillRect(img,
-          x1: x - 2,
-          y1: y - 2,
-          x2: x + patchSize + 2,
-          y2: y + patchSize + 2,
-          color: img_lib.ColorRgb8(0, 0, 0));
-
-      // Vẽ ô màu chính
-      img_lib.fillRect(img,
-          x1: x,
-          y1: y,
-          x2: x + patchSize,
-          y2: y + patchSize,
-          color: img_lib.ColorRgb8(color[0], color[1], color[2]));
+      box(x - 2, y - 2, x + patchSize + 1, y + patchSize + 1, 0, 0, 0); // viền
+      box(x, y, x + patchSize - 1, y + patchSize - 1, c[0], c[1], c[2]);
     }
   }
 
-  // Vẽ 4 thanh dải màu chuyển (Gradients) ở bên dưới
-  final gradStartX = 60;
-  final gradWidth = 680;
-  final gradHeight = 18;
-
-  final gradConfigs = [
-    // [yStart, isGrayscale, isRed, isGreen, isBlue]
-    [520, true, false, false, false],
-    [548, false, true, false, false],
-    [576, false, false, true, false],
-    [604, false, false, false, true]
+  // 4 thanh chuyển sắc dọc: xám, đỏ, lục, lam
+  const barStartX = startX + 6 * patchSize + 5 * gap + 30; // 778
+  const barWidth = 30;
+  const barGap = 12;
+  const channels = [
+    [1, 1, 1],
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
   ];
-
-  for (final config in gradConfigs) {
-    final yStart = config[0] as int;
-    final yEnd = yStart + gradHeight;
-
-    // Vẽ viền đen 2px bao quanh thanh gradient
-    img_lib.fillRect(img,
-        x1: gradStartX - 2,
-        y1: yStart - 2,
-        x2: gradStartX + gradWidth + 2,
-        y2: yEnd + 2,
-        color: img_lib.ColorRgb8(0, 0, 0));
-
-    // Vẽ thanh màu chuyển sắc từng pixel dọc theo chiều rộng
-    for (int dx = 0; dx < gradWidth; dx++) {
-      final val = (dx * 255 ~/ (gradWidth - 1)).clamp(0, 255);
-      final r = (config[1] as bool || config[2] as bool) ? val : 0;
-      final g = (config[1] as bool || config[3] as bool) ? val : 0;
-      final b = (config[1] as bool || config[4] as bool) ? val : 0;
-
-      img_lib.fillRect(img,
-          x1: gradStartX + dx,
-          y1: yStart,
-          x2: gradStartX + dx,
-          y2: yEnd,
-          color: img_lib.ColorRgb8(r, g, b));
+  for (int i = 0; i < channels.length; i++) {
+    final x = barStartX + i * (barWidth + barGap);
+    box(x - 2, startY - 2, x + barWidth + 1, startY + gridHeight + 1, 0, 0, 0);
+    for (int dy = 0; dy < gridHeight; dy++) {
+      final v = (255 - dy * 255 ~/ (gridHeight - 1)).clamp(0, 255);
+      final ch = channels[i];
+      box(x, startY + dy, x + barWidth - 1, startY + dy, v * ch[0], v * ch[1],
+          v * ch[2]);
     }
   }
 
   return img;
 }
 
-img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
+/// Mô phỏng ảnh qua bộ lọc: White Balance fine-tune (tuỳ chọn) -> Custom
+/// Curve (LUT) -> Saturation -> Hue -> Monochrome.
+///
+/// [wbA]: số nấc trục A–B (dương = Amber/ấm, âm = Blue/lạnh).
+/// [wbG]: số nấc trục G–M (dương = Green, âm = Magenta).
+/// Mỗi nấc ≈ 5 mired, mô phỏng gần đúng bằng hệ số nhân kênh màu.
+img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp,
+    {int wbA = 0, int wbG = 0}) {
   final output = source.clone();
+  final double gainR = 1.0 + 0.04 * wbA;
+  final double gainB = 1.0 - 0.04 * wbA;
+  final double gainG = 1.0 + 0.03 * wbG;
+  final bool hasWb = wbA != 0 || wbG != 0;
 
   final bool mono = ncp.isMonochrome;
   final double sFactor = mono ? 1.0 : 1.0 + 0.15 * (ncp.saturation - 0x80);
@@ -194,6 +178,13 @@ img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
     int r = pixel.r.toInt();
     int g = pixel.g.toInt();
     int b = pixel.b.toInt();
+
+    // 0. White Balance fine-tune (máy ảnh áp WB trước tone curve)
+    if (hasWb) {
+      r = (r * gainR).round().clamp(0, 255);
+      g = (g * gainG).round().clamp(0, 255);
+      b = (b * gainB).round().clamp(0, 255);
+    }
 
     // 1. Áp dụng bảng tra cứu LUT (Luminance mapping)
     int rLut = (ncp.lut[r] * 255 / 32767).round().clamp(0, 255);
@@ -271,32 +262,34 @@ img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
   return output;
 }
 
-void writeProfile(NcpFile ncp, String baseName) {
+/// Ảnh ColorChecker gốc, sinh trong bộ nhớ (không đọc lại JPEG để tránh
+/// nhiễu nén chồng lên ảnh xem trước).
+final img_lib.Image originalChecker = createColorChecker();
+
+/// Ghi file NCP và ảnh xem trước.
+///
+/// [wbA]/[wbG]: White Balance fine-tune gợi ý (xem [applyNcpToImage]). Giá trị
+/// này KHÔNG nằm trong file NCP, chỉ dùng để ảnh xem trước giống kết quả khi
+/// người dùng chỉnh WB trên máy theo cột "WB gợi ý" trong README.
+void writeProfile(NcpFile ncp, String baseName, {int wbA = 0, int wbG = 0}) {
   ncp.validate();
   ncp.generateLut();
   final bytes = ncp.toBytes();
 
   Directory('CUSTOMPC').createSync(recursive: true);
-  Directory('doc').createSync(recursive: true);
+  Directory('doc/preview').createSync(recursive: true);
 
-  // Tạo ảnh ColorChecker gốc dạng JPEG chất lượng cao nếu chưa tồn tại
-  final origFile = File('doc/colorchecker_original.jpg');
-  late img_lib.Image originalImage;
-  if (!origFile.existsSync()) {
-    originalImage = createColorChecker();
-    origFile.writeAsBytesSync(img_lib.encodeJpg(originalImage, quality: 95));
-    print("Đã tạo tệp tin ColorChecker gốc: ${origFile.path}");
-  } else {
-    originalImage = img_lib.decodeJpg(origFile.readAsBytesSync())!;
-  }
+  // Luôn ghi lại ảnh gốc để luôn khớp với bố cục createColorChecker hiện tại.
+  File('doc/preview/ORIGINAL.jpg')
+      .writeAsBytesSync(img_lib.encodeJpg(originalChecker, quality: 92));
 
-  // Áp dụng bộ lọc và lưu ảnh xem trước
-  final previewImage = applyNcpToImage(originalImage, ncp);
-  final previewFile = File('doc/$baseName.jpg');
-  previewFile.writeAsBytesSync(img_lib.encodeJpg(previewImage, quality: 95));
-  print("Đã tạo hình ảnh xem trước: ${previewFile.path}");
+  final previewImage =
+      applyNcpToImage(originalChecker, ncp, wbA: wbA, wbG: wbG);
+  final previewFile = File('doc/preview/$baseName.jpg');
+  previewFile.writeAsBytesSync(img_lib.encodeJpg(previewImage, quality: 92));
+  print("Đã tạo hình ảnh xem trước: ${previewFile.path} "
+      "(WB A/B ${wbA >= 0 ? 'A$wbA' : 'B${-wbA}'}, G/M ${wbG >= 0 ? 'G$wbG' : 'M${-wbG}'})");
 
-  // Lưu file NCP vào thư mục CUSTOMPC
   final ncpFile = File('CUSTOMPC/$baseName.NCP');
   ncpFile.writeAsBytesSync(bytes);
   print("Đã tạo tệp tin Picture Control: ${ncpFile.path}");
@@ -327,11 +320,12 @@ void main() {
   // File NCP (Picture Control 1.0) chỉ chứa: 1 đường cong độ sáng (Custom
   // Curve), Sharpening, Saturation và Hue toàn cục. Nó KHÔNG lưu được ám màu
   // ấm/lạnh (amber, mint...). Phần ám màu của ảnh mẫu trong doc/ cần chỉnh
-  // White Balance fine-tune trên máy (gợi ý "WB" ghi ở từng bộ lọc + README).
+  // White Balance fine-tune trên máy (gợi ý "WB" ở từng bộ lọc + README;
+  // ảnh xem trước doc/preview/ đã mô phỏng sẵn WB gợi ý này).
   //
   // Quy ước Hue của Nikon: (+) đỏ -> cam, xanh lá -> xanh dương, xanh dương -> tím
   //                        (-) đỏ -> tím, xanh lá -> vàng,     xanh dương -> lục
-  // Thông số curve dưới đây được đo từ ảnh mẫu doc/<tên>.jpg: điểm đen (p1),
+  // Thông số curve dưới đây được đo từ ảnh mẫu doc/reference/<TÊN>.jpg: điểm đen (p1),
   // điểm trắng (p99), độ sáng trung vị và độ bão hòa trung bình.
 
   // 1. KP160 (Clear Negative - Kodak Portra 160)
@@ -350,7 +344,7 @@ void main() {
       CurvePoint(input: 192, output: 206), // bắt đầu nén highlight
       CurvePoint(input: 255, output: 238), // điểm trắng thấp, không cháy
     ];
-  writeProfile(kp160, "KP160_CLEAR_NEG");
+  writeProfile(kp160, "KP160_CLEAR_NEG", wbA: -1, wbG: 1);
 
   // 2. KE100 (Rich Negative - Kodak Ektar 100)
   // Ảnh mẫu: đen sâu nhưng không bết (p1≈13), tương phản mạnh (p25≈64,
@@ -368,7 +362,7 @@ void main() {
       CurvePoint(input: 192, output: 212), // kéo highlight: tương phản cao
       CurvePoint(input: 255, output: 246),
     ];
-  writeProfile(ke100, "KE100_RICH_NEG");
+  writeProfile(ke100, "KE100_RICH_NEG", wbA: 1);
 
   // 3. KG200 (Warm Negative - Kodak Gold 200)
   // Ảnh mẫu: sáng, nắng (trung vị ≈157), đen hơi nâng (p1≈12), trắng ≈244,
@@ -386,7 +380,7 @@ void main() {
       CurvePoint(input: 192, output: 206),
       CurvePoint(input: 255, output: 246),
     ];
-  writeProfile(kg200, "KG200_WARM_NEG");
+  writeProfile(kg200, "KG200_WARM_NEG", wbA: 2);
 
   // 4. NC100 (Classic Negative - Fujifilm Classic Neg)
   // Ảnh mẫu: đen sâu (p1≈2), trắng đầy (p99≈250), tương phản cứng, màu đậm
@@ -404,7 +398,7 @@ void main() {
       CurvePoint(input: 192, output: 206),
       CurvePoint(input: 255, output: 252),
     ];
-  writeProfile(nc100, "NC100_CLASSIC_NEG");
+  writeProfile(nc100, "NC100_CLASSIC_NEG", wbA: 1);
 
   // 5. CC200 (Classic Positive - Fujifilm positive film)
   // Ảnh mẫu: high-key, rất sáng (trung vị ≈206), shadow nâng (p1≈21), trắng
@@ -422,7 +416,7 @@ void main() {
       CurvePoint(input: 192, output: 214),
       CurvePoint(input: 255, output: 250),
     ];
-  writeProfile(cc200, "CC200_CLASSIC_POS");
+  writeProfile(cc200, "CC200_CLASSIC_POS", wbA: -1);
 
   // 6. NN400 (Nostalgic Negative - Fujifilm Nostalgic Neg)
   // Ảnh mẫu: đen sâu (p1≈1), midtone sáng ấm (trung vị ≈197), highlight
@@ -440,7 +434,7 @@ void main() {
       CurvePoint(input: 192, output: 204),
       CurvePoint(input: 255, output: 242), // nén highlight dịu
     ];
-  writeProfile(nn400, "NN400_NOSTALGIC_NEG");
+  writeProfile(nn400, "NN400_NOSTALGIC_NEG", wbA: 1);
 
   // 7. HARCOURT_VIBRANT (chân dung rực rỡ, phát sáng)
   // Ảnh mẫu: sáng sạch, đen hơi nâng (p1≈16), trắng gần đầy (≈251), màu
@@ -497,7 +491,7 @@ void main() {
       CurvePoint(input: 192, output: 184), // nén highlight: soft glow
       CurvePoint(input: 255, output: 232),
     ];
-  writeProfile(harcourtColour, "HARCOURT_COLOUR");
+  writeProfile(harcourtColour, "HARCOURT_COLOUR", wbA: 2);
 
   // Tạo file zip cho thư mục CUSTOMPC
   createZipArchive();

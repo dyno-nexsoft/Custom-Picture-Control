@@ -6,21 +6,24 @@ Kho lưu trữ các bộ lọc màu tùy chỉnh chuyên dụng dành cho máy �
 
 ## 🎨 Danh sách 9 Bộ Lọc Màu Honor & Harcourt (Profile Directory)
 
-Dưới đây là danh sách các cấu hình màu đã được thiết lập sẵn. Bạn có thể tải nhanh toàn bộ bộ lọc màu tại đây: [📥 Tải về toàn bộ (CUSTOMPC.zip)](https://github.com/dyno-nexsoft/npc/releases/latest/download/CUSTOMPC.zip). Hoặc chọn tải riêng từng bộ lọc màu dưới bảng sau:
+Dưới đây là danh sách các cấu hình màu đã được thiết lập sẵn. Tải toàn bộ bộ lọc màu tại đây: [📥 CUSTOMPC.zip](https://github.com/dyno-nexsoft/Custom-Picture-Control/releases/latest/download/CUSTOMPC.zip). Muốn tải riêng một bộ lọc, bấm vào tên của nó trong bảng.
 
-| Ảnh xem trước | Tên bộ lọc | Profile gốc | WB gợi ý | Phong cách mô phỏng | Tải |
-| :---: | :--- | :--- | :---: | :--- | :---: |
-| <img src="doc/KP160_CLEAR_NEG.jpg" width="160"> | **Clear Neg KP160** | `PORTRAIT` | B1, G1 | Kodak Portra 160: shadow nâng mờ sương, highlight nén, màu pastel mát | [📥](CUSTOMPC/KP160_CLEAR_NEG.NCP) |
-| <img src="doc/KE100_RICH_NEG.jpg" width="160"> | **Rich Neg KE100** | `VIVID` | A1 | Kodak Ektar 100: tương phản mạnh, màu đậm, highlight ấm | [📥](CUSTOMPC/KE100_RICH_NEG.NCP) |
-| <img src="doc/KG200_WARM_NEG.jpg" width="160"> | **Warm Neg KG200** | `STANDARD` | A2 | Kodak Gold 200: midtone sáng như nắng, màu đậm, tông hổ phách | [📥](CUSTOMPC/KG200_WARM_NEG.NCP) |
-| <img src="doc/NC100_CLASSIC_NEG.jpg" width="160"> | **Classic Neg NC100** | `STANDARD` | A1 | Fujifilm Classic Neg: đen sâu, tương phản cứng, xanh lá ngả teal | [📥](CUSTOMPC/NC100_CLASSIC_NEG.NCP) |
-| <img src="doc/CC200_CLASSIC_POS.jpg" width="160"> | **Classic Pos CC200** | `NEUTRAL` | B1 | Fujifilm Classic Positive: high-key trong trẻo, ít bão hòa, trời cyan | [📥](CUSTOMPC/CC200_CLASSIC_POS.NCP) |
-| <img src="doc/NN400_NOSTALGIC_NEG.jpg" width="160"> | **Nostalgic Neg NN400** | `NEUTRAL` | A1 | Fujifilm Nostalgic Neg: đen sâu, midtone ấm, highlight nén dịu | [📥](CUSTOMPC/NN400_NOSTALGIC_NEG.NCP) |
-| <img src="doc/HARCOURT_VIBRANT.jpg" width="160"> | **Harcourt Vibrant** | `PORTRAIT` | — | Chân dung sáng sạch, phát sáng, màu tươi tự nhiên | [📥](CUSTOMPC/HARCOURT_VIBRANT.NCP) |
-| <img src="doc/HARCOURT_CLASSIC.jpg" width="160"> | **Harcourt Classic** | `MONOCHROME` | — | Trắng đen studio tương phản cao, highlight kiểu spotlight | [📥](CUSTOMPC/HARCOURT_CLASSIC.NCP) |
-| <img src="doc/HARCOURT_COLOUR.jpg" width="160"> | **Harcourt Colour** | `PORTRAIT` | A2 | Low-key, đen sâu, highlight mềm (soft glow), giảm bão hòa, tông ấm | [📥](CUSTOMPC/HARCOURT_COLOUR.NCP) |
+- **Ảnh mẫu**: màu mục tiêu mà bộ lọc hướng tới (trích từ ảnh tham chiếu trong `doc/reference/`).
+- **Xem trước**: mô phỏng bộ lọc trên bảng màu ColorChecker, **đã cộng WB gợi ý**. So sánh với [ảnh gốc chưa áp bộ lọc](doc/preview/ORIGINAL.jpg).
 
-> **Về cột "WB gợi ý"**: file `.NCP` chỉ lưu được đường cong độ sáng, Sharpening, Saturation và Hue. Nó **không lưu được ám màu ấm/lạnh**. Để ra đúng tông như ảnh mẫu, hãy chỉnh thêm White Balance fine-tune trên máy theo cột này. Xem cách làm ở [Bước 4: Chỉnh White Balance fine-tune](#bước-4-chỉnh-white-balance-fine-tune). Ảnh xem trước trong bảng chỉ mô phỏng phần do file `.NCP` tạo ra, chưa tính WB.
+| Ảnh mẫu | Xem trước | Tên bộ lọc | Profile gốc | WB gợi ý | Phong cách mô phỏng |
+| :---: | :---: | :--- | :--- | :---: | :--- |
+| <img src="doc/sample/KP160_CLEAR_NEG.jpg" width="200"> | <img src="doc/preview/KP160_CLEAR_NEG.jpg" width="200"> | [**Clear Neg KP160**](CUSTOMPC/KP160_CLEAR_NEG.NCP) | `PORTRAIT` | B1, G1 | Kodak Portra 160: shadow nâng mờ sương, highlight nén, màu pastel mát |
+| <img src="doc/sample/KE100_RICH_NEG.jpg" width="200"> | <img src="doc/preview/KE100_RICH_NEG.jpg" width="200"> | [**Rich Neg KE100**](CUSTOMPC/KE100_RICH_NEG.NCP) | `VIVID` | A1 | Kodak Ektar 100: tương phản mạnh, màu đậm, highlight ấm |
+| <img src="doc/sample/KG200_WARM_NEG.jpg" width="200"> | <img src="doc/preview/KG200_WARM_NEG.jpg" width="200"> | [**Warm Neg KG200**](CUSTOMPC/KG200_WARM_NEG.NCP) | `STANDARD` | A2 | Kodak Gold 200: midtone sáng như nắng, màu đậm, tông hổ phách |
+| <img src="doc/sample/NC100_CLASSIC_NEG.jpg" width="200"> | <img src="doc/preview/NC100_CLASSIC_NEG.jpg" width="200"> | [**Classic Neg NC100**](CUSTOMPC/NC100_CLASSIC_NEG.NCP) | `STANDARD` | A1 | Fujifilm Classic Neg: đen sâu, tương phản cứng, xanh lá ngả teal |
+| <img src="doc/sample/CC200_CLASSIC_POS.jpg" width="200"> | <img src="doc/preview/CC200_CLASSIC_POS.jpg" width="200"> | [**Classic Pos CC200**](CUSTOMPC/CC200_CLASSIC_POS.NCP) | `NEUTRAL` | B1 | Fujifilm Classic Positive: high-key trong trẻo, ít bão hòa, trời cyan |
+| <img src="doc/sample/NN400_NOSTALGIC_NEG.jpg" width="200"> | <img src="doc/preview/NN400_NOSTALGIC_NEG.jpg" width="200"> | [**Nostalgic Neg NN400**](CUSTOMPC/NN400_NOSTALGIC_NEG.NCP) | `NEUTRAL` | A1 | Fujifilm Nostalgic Neg: đen sâu, midtone ấm, highlight nén dịu |
+| <img src="doc/sample/HARCOURT_VIBRANT.jpg" width="200"> | <img src="doc/preview/HARCOURT_VIBRANT.jpg" width="200"> | [**Harcourt Vibrant**](CUSTOMPC/HARCOURT_VIBRANT.NCP) | `PORTRAIT` | — | Chân dung sáng sạch, phát sáng, màu tươi tự nhiên |
+| <img src="doc/sample/HARCOURT_CLASSIC.jpg" width="200"> | <img src="doc/preview/HARCOURT_CLASSIC.jpg" width="200"> | [**Harcourt Classic**](CUSTOMPC/HARCOURT_CLASSIC.NCP) | `MONOCHROME` | — | Trắng đen studio tương phản cao, highlight kiểu spotlight |
+| <img src="doc/sample/HARCOURT_COLOUR.jpg" width="200"> | <img src="doc/preview/HARCOURT_COLOUR.jpg" width="200"> | [**Harcourt Colour**](CUSTOMPC/HARCOURT_COLOUR.NCP) | `PORTRAIT` | A2 | Low-key, đen sâu, highlight mềm (soft glow), giảm bão hòa, tông ấm |
+
+> **Về cột "WB gợi ý"**: file `.NCP` chỉ lưu được đường cong độ sáng, Sharpening, Saturation và Hue. Nó **không lưu được ám màu ấm/lạnh**. Để ra đúng tông như ảnh mẫu, hãy chỉnh thêm White Balance fine-tune trên máy theo cột này. Xem cách làm ở [Bước 4: Chỉnh White Balance fine-tune](#bước-4-chỉnh-white-balance-fine-tune). Ảnh xem trước đã mô phỏng gần đúng phần WB này.
 
 ---
 
@@ -45,7 +48,7 @@ Dưới đây là danh sách các cấu hình màu đã được thiết lập s
 
 ### Bước 2: Sao chép tệp cấu hình màu
 
-Tải các tệp cấu hình `.NCP` mong muốn từ bảng danh sách phía trên, hoặc tải toàn bộ từ tệp [CUSTOMPC.zip](CUSTOMPC.zip) rồi giải nén, sau đó sao chép chúng vào thư mục **`CUSTOMPC`** vừa tạo trên thẻ nhớ.
+Tải các tệp cấu hình `.NCP` mong muốn bằng cách bấm vào tên bộ lọc trong bảng phía trên, hoặc tải toàn bộ từ tệp [CUSTOMPC.zip](https://github.com/dyno-nexsoft/Custom-Picture-Control/releases/latest/download/CUSTOMPC.zip) rồi giải nén, sau đó sao chép chúng vào thư mục **`CUSTOMPC`** vừa tạo trên thẻ nhớ.
 
 ### Bước 3: Nạp vào máy ảnh Nikon
 
