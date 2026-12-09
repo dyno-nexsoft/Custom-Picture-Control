@@ -186,8 +186,9 @@ img_lib.Image createColorChecker() {
 img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
   final output = source.clone();
 
-  final double sFactor = 1.0 + 0.15 * (ncp.saturation - 128);
-  final double hShift = 3.0 * (ncp.hue - 128);
+  final bool mono = ncp.isMonochrome;
+  final double sFactor = mono ? 1.0 : 1.0 + 0.15 * (ncp.saturation - 0x80);
+  final double hShift = mono ? 0.0 : 3.0 * (ncp.hue - 0x80);
 
   for (final pixel in output) {
     int r = pixel.r.toInt();
@@ -195,9 +196,9 @@ img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
     int b = pixel.b.toInt();
 
     // 1. Áp dụng bảng tra cứu LUT (Luminance mapping)
-    int rLut = (ncp.lut[r] * 255 ~/ 32767).clamp(0, 255);
-    int gLut = (ncp.lut[g] * 255 ~/ 32767).clamp(0, 255);
-    int bLut = (ncp.lut[b] * 255 ~/ 32767).clamp(0, 255);
+    int rLut = (ncp.lut[r] * 255 / 32767).round().clamp(0, 255);
+    int gLut = (ncp.lut[g] * 255 / 32767).round().clamp(0, 255);
+    int bLut = (ncp.lut[b] * 255 / 32767).round().clamp(0, 255);
 
     // 2. Áp dụng Saturation (độ bão hòa màu)
     final double y = 0.299 * rLut + 0.587 * gLut + 0.114 * bLut;
@@ -217,47 +218,43 @@ img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
     }
 
     // 4. Monochrome Filter & Toning (nếu là Monochrome)
-    if (ncp.baseProfileId == 0x064D) {
+    if (mono) {
       // Chuyển ảnh về đen trắng (grayscale) dựa trên kính lọc màu
-      double mono;
-      if (ncp.filter == 1) {
-        // YELLOW
-        mono = 0.35 * rSat + 0.55 * gSat + 0.10 * bSat;
-      } else if (ncp.filter == 2) {
-        // ORANGE
-        mono = 0.45 * rSat + 0.50 * gSat + 0.05 * bSat;
-      } else if (ncp.filter == 3) {
-        // RED
-        mono = 0.65 * rSat + 0.30 * gSat + 0.05 * bSat;
-      } else if (ncp.filter == 4) {
+      double lum;
+      if (ncp.filter == NcpFilter.yellow) {
+        lum = 0.35 * rSat + 0.55 * gSat + 0.10 * bSat;
+      } else if (ncp.filter == NcpFilter.orange) {
+        lum = 0.45 * rSat + 0.50 * gSat + 0.05 * bSat;
+      } else if (ncp.filter == NcpFilter.red) {
+        lum = 0.65 * rSat + 0.30 * gSat + 0.05 * bSat;
+      } else if (ncp.filter == NcpFilter.green) {
         // GREEN
-        mono = 0.20 * rSat + 0.70 * gSat + 0.10 * bSat;
+        lum = 0.20 * rSat + 0.70 * gSat + 0.10 * bSat;
       } else {
         // OFF hoặc khác
-        mono = 0.299 * rSat + 0.587 * gSat + 0.114 * bSat;
+        lum = 0.299 * rSat + 0.587 * gSat + 0.114 * bSat;
       }
 
-      int gray = mono.round().clamp(0, 255);
+      int gray = lum.round().clamp(0, 255);
 
       // Áp dụng Toning màu nếu được bật
-      if (ncp.toning != 0xFF && ncp.toning != 0) {
-        // Nhuộm tông màu đơn sắc
-        // Toning: 1 = Sepia (nâu đỏ), 2 = Cyanotype (xanh lục), ...
+      if (ncp.toning != ncpNotApplicable && ncp.toning != NcpToning.bw) {
+        // Nhuộm tông màu đơn sắc (xem trước gần đúng Sepia / Cyanotype)
         double tr = 1.0, tg = 1.0, tb = 1.0;
-        if (ncp.toning == 1) {
+        if (ncp.toning == NcpToning.sepia) {
           // SEPIA
           tr = 1.15;
           tg = 1.0;
           tb = 0.85;
-        } else if (ncp.toning == 2) {
+        } else if (ncp.toning == NcpToning.cyanotype) {
           // CYANOTYPE
           tr = 0.85;
           tg = 1.0;
           tb = 1.15;
         }
 
-        final double str =
-            ncp.toningStrength / 4.0; // Toning strength từ 0 đến 4
+        // Cường độ Toning 1..7 (mã hoá 0x80 + giá trị)
+        final double str = (ncp.toningStrength - 0x80) / 4.0;
         rSat = (gray + (gray * (tr - 1.0)) * str).round().clamp(0, 255);
         gSat = (gray + (gray * (tg - 1.0)) * str).round().clamp(0, 255);
         bSat = (gray + (gray * (tb - 1.0)) * str).round().clamp(0, 255);
@@ -274,8 +271,9 @@ img_lib.Image applyNcpToImage(img_lib.Image source, NcpFile ncp) {
   return output;
 }
 
-void writeProfile(NcpFile ncp, String baseName, int blackOffset) {
-  ncp.generateLut(blackOffset);
+void writeProfile(NcpFile ncp, String baseName) {
+  ncp.validate();
+  ncp.generateLut();
   final bytes = ncp.toBytes();
 
   Directory('CUSTOMPC').createSync(recursive: true);
@@ -333,10 +331,10 @@ void main() {
   // - Curve: Lift shadow mạnh tạo nước ảnh airy film bay bổng
   final kp160 = NcpFile()
     ..name = "Clear Neg KP160"
-    ..baseProfileId = 0x0486
-    ..sharpening = 130
-    ..saturation = 125 // 128 - 3
-    ..hue = 130 // 128 + 2
+    ..baseProfileId = NcpBase.portrait
+    ..sharpening = ncpValue(2)
+    ..saturation = ncpValue(-3)
+    ..hue = ncpValue(2)
     ..curvePoints = [
       CurvePoint(
           input: 0, output: 12), // Lift mạnh điểm đen tạo hiệu ứng mờ sương
@@ -346,20 +344,20 @@ void main() {
       CurvePoint(input: 192, output: 195), // Nén highlights dịu mắt
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(kp160, "KP160_CLEAR_NEG", 115);
+  writeProfile(kp160, "KP160_CLEAR_NEG");
 
   // 2. KE100 (Rich Negative - Kodak Ektar 100 Emulation)
   // - Base Profile: VIVID (0x00C3)
   // - Sharpening: +4 (sắc nét, gai góc)
-  // - Saturation: +4 (màu rực rỡ đậm đà)
+  // - Saturation: +3 (tối đa cho phép, màu rực rỡ đậm đà)
   // - Hue: -1 (hơi lệch tone đỏ ấm áp)
   // - Curve: S-curve gắt tạo độ sâu bóng tối lạnh và highlight rực rỡ
   final ke100 = NcpFile()
     ..name = "Rich Neg KE100"
-    ..baseProfileId = 0x00C3
-    ..sharpening = 132
-    ..saturation = 132 // 128 + 4
-    ..hue = 127 // 128 - 1
+    ..baseProfileId = NcpBase.vivid
+    ..sharpening = ncpValue(4)
+    ..saturation = ncpValue(3)
+    ..hue = ncpValue(-1)
     ..curvePoints = [
       CurvePoint(input: 0, output: 0),
       CurvePoint(
@@ -371,7 +369,7 @@ void main() {
           output: 218), // Kéo sáng mạnh highlight tạo độ tương phản cao
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(ke100, "KE100_RICH_NEG", 60);
+  writeProfile(ke100, "KE100_RICH_NEG");
 
   // 3. KG200 (Warm Negative - Kodak Gold 200 Emulation)
   // - Base Profile: STANDARD (0x0001)
@@ -381,10 +379,10 @@ void main() {
   // - Curve: Nâng nhẹ shadow và sáng dịu tạo cảm giác nắng ấm áp hoài cổ
   final kg200 = NcpFile()
     ..name = "Warm Neg KG200"
-    ..baseProfileId = 0x0001
-    ..sharpening = 130
-    ..saturation = 130 // 128 + 2
-    ..hue = 125 // 128 - 3
+    ..baseProfileId = NcpBase.standard
+    ..sharpening = ncpValue(2)
+    ..saturation = ncpValue(2)
+    ..hue = ncpValue(-3)
     ..curvePoints = [
       CurvePoint(
           input: 0, output: 4), // Nâng nhẹ điểm tối để shadow bớt bết đen
@@ -395,7 +393,7 @@ void main() {
       CurvePoint(input: 192, output: 194),
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(kg200, "KG200_WARM_NEG", 100);
+  writeProfile(kg200, "KG200_WARM_NEG");
 
   // 4. NC100 (Classic Negative - Fujifilm Superia Emulation)
   // - Base Profile: NEUTRAL (0x03C2)
@@ -405,10 +403,10 @@ void main() {
   // - Curve: Đường tương phản sâu kết hợp highlight nổi bật
   final nc100 = NcpFile()
     ..name = "Classic Neg NC100"
-    ..baseProfileId = 0x03C2
-    ..sharpening = 131
-    ..saturation = 126 // 128 - 2
-    ..hue = 129 // 128 + 1
+    ..baseProfileId = NcpBase.neutral
+    ..sharpening = ncpValue(3)
+    ..saturation = ncpValue(-2)
+    ..hue = ncpValue(1)
     ..curvePoints = [
       CurvePoint(input: 0, output: 2), // Lift đen cực nhẹ
       CurvePoint(input: 50, output: 34), // Ép shadow sâu tạo tương phản đậm nét
@@ -416,20 +414,20 @@ void main() {
       CurvePoint(input: 192, output: 210), // Kéo sáng vùng highlight nổi bật
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(nc100, "NC100_CLASSIC_NEG", 90);
+  writeProfile(nc100, "NC100_CLASSIC_NEG");
 
   // 5. CC200 (Classic Positive - Fujifilm Chrome Emulation)
   // - Base Profile: NEUTRAL (0x03C2)
   // - Sharpening: +3
-  // - Saturation: -4 (độ bão hòa cực thấp cho phong cách phim trong trẻo)
+  // - Saturation: -3 (tối thiểu cho phép, phong cách phim trong trẻo)
   // - Hue: +3 (xoay tone tạo bầu trời xanh cyan/lạnh trong vắt)
   // - Curve: S-curve nhẹ trong suốt, trung tính và mượt mà
   final cc200 = NcpFile()
     ..name = "Classic Pos CC200"
-    ..baseProfileId = 0x03C2
-    ..sharpening = 131
-    ..saturation = 124 // 128 - 4
-    ..hue = 131 // 128 + 3
+    ..baseProfileId = NcpBase.neutral
+    ..sharpening = ncpValue(3)
+    ..saturation = ncpValue(-3)
+    ..hue = ncpValue(3)
     ..curvePoints = [
       CurvePoint(input: 0, output: 0),
       CurvePoint(input: 64, output: 48), // Dìm shadow nhẹ tạo khối sắc nét
@@ -437,7 +435,7 @@ void main() {
       CurvePoint(input: 192, output: 208), // Highlights sáng trong vắt sạch sẽ
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(cc200, "CC200_CLASSIC_POS", 110);
+  writeProfile(cc200, "CC200_CLASSIC_POS");
 
   // 6. NN400 (Nostalgic Negative - Fujifilm Nostalgic Neg)
   // - Base Profile: NEUTRAL (0x03C2)
@@ -447,10 +445,10 @@ void main() {
   // - Curve: Nâng điểm đen cực cao (matte look), nén highlights tạo sắc hổ phách cổ kính
   final nn400 = NcpFile()
     ..name = "Nostalgic Neg NN400"
-    ..baseProfileId = 0x03C2
-    ..sharpening = 130
-    ..saturation = 128
-    ..hue = 126 // 128 - 2
+    ..baseProfileId = NcpBase.neutral
+    ..sharpening = ncpValue(2)
+    ..saturation = ncpValue(0)
+    ..hue = ncpValue(-2)
     ..curvePoints = [
       CurvePoint(
           input: 0,
@@ -463,7 +461,7 @@ void main() {
           input: 255,
           output: 245), // Hạ mạnh điểm trắng tối đa tạo tone hổ phách ấm
     ];
-  writeProfile(nn400, "NN400_NOSTALGIC_NEG", 130);
+  writeProfile(nn400, "NN400_NOSTALGIC_NEG");
 
   // 7. HARCOURT_VIBRANT (Harcourt Vibrant Studio - Luminous & Vivid Portrait Style)
   // - Base Profile: PORTRAIT (0x0486)
@@ -472,9 +470,9 @@ void main() {
   // - Curve: Nâng sáng mạnh midtone và highlights để tạo vẻ rực rỡ, phát sáng (radiant/luminous look)
   final harcourtVibrant = NcpFile()
     ..name = "Harcourt Vibrant"
-    ..baseProfileId = 0x0486
-    ..sharpening = 132
-    ..saturation = 130 // 128 + 2
+    ..baseProfileId = NcpBase.portrait
+    ..sharpening = ncpValue(4)
+    ..saturation = ncpValue(2)
     ..curvePoints = [
       CurvePoint(input: 0, output: 0),
       CurvePoint(input: 50, output: 42), // Shadow sâu vừa phải
@@ -484,20 +482,24 @@ void main() {
           output: 215), // Tăng độ phát sáng vùng highlight (luminous)
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(harcourtVibrant, "HARCOURT_VIBRANT", 90);
+  writeProfile(harcourtVibrant, "HARCOURT_VIBRANT");
 
   // 8. HARCOURT_CLASSIC (Harcourt Classic Studio - Dramatic Black & White Style)
   // - Base Profile: MONOCHROME (0x064D)
   // - Sharpening: +5 (độ sắc nét cực cao làm nổi bật vân da và khối cơ mặt)
   // - Filter: OFF (Kính lọc màu: Tắt)
-  // - Toning: B/W (0x00) (Đen trắng chuẩn nghệ thuật)
+  // - Toning: B&W (Đen trắng chuẩn nghệ thuật, không có cường độ nhuộm)
+  // - Saturation/Hue: n/a (Monochrome không dùng hai thông số này)
   // - Curve: Độ tương phản cực gắt, dìm sâu shadow tạo nền đen và đẩy sáng highlight tạo hiệu ứng ánh sáng spotlight
   final harcourtClassic = NcpFile()
     ..name = "Harcourt Classic"
-    ..baseProfileId = 0x064D
-    ..sharpening = 133
-    ..filter = 0
-    ..toning = 0
+    ..baseProfileId = NcpBase.monochrome
+    ..sharpening = ncpValue(5)
+    ..saturation = ncpNotApplicable
+    ..hue = ncpNotApplicable
+    ..filter = NcpFilter.off
+    ..toning = NcpToning.bw
+    ..toningStrength = ncpNotApplicable
     ..curvePoints = [
       CurvePoint(input: 0, output: 0),
       CurvePoint(input: 40, output: 16), // Crush shadow sâu để dìm nền tối
@@ -508,7 +510,7 @@ void main() {
               220), // Kích sáng cực mạnh highlight tạo độ tương phản spotlight nghệ thuật
       CurvePoint(input: 255, output: 255),
     ];
-  writeProfile(harcourtClassic, "HARCOURT_CLASSIC", 30);
+  writeProfile(harcourtClassic, "HARCOURT_CLASSIC");
 
   // 9. HARCOURT_COLOUR (Harcourt Colour Studio - Muted & Warm Soft Glow Style)
   // - Base Profile: PORTRAIT (0x0486)
@@ -518,10 +520,10 @@ void main() {
   // - Curve: Lift nhẹ shadow và nén highlights tạo hiệu ứng soft glow dịu nhẹ mướt mắt
   final harcourtColour = NcpFile()
     ..name = "Harcourt Colour"
-    ..baseProfileId = 0x0486
-    ..sharpening = 129
-    ..saturation = 125 // 128 - 3
-    ..hue = 126 // 128 - 2
+    ..baseProfileId = NcpBase.portrait
+    ..sharpening = ncpValue(1)
+    ..saturation = ncpValue(-3)
+    ..hue = ncpValue(-2)
     ..curvePoints = [
       CurvePoint(input: 0, output: 10), // Lift nhẹ đen tạo hiệu ứng mờ mịn
       CurvePoint(input: 64, output: 70), // Shadow mềm mượt
@@ -529,7 +531,7 @@ void main() {
       CurvePoint(input: 192, output: 190), // Nén highlights tạo sắc độ dịu mắt
       CurvePoint(input: 255, output: 250), // Hạ nhẹ điểm trắng để làm mịn ảnh
     ];
-  writeProfile(harcourtColour, "HARCOURT_COLOUR", 120);
+  writeProfile(harcourtColour, "HARCOURT_COLOUR");
 
   // Tạo file zip cho thư mục CUSTOMPC
   createZipArchive();

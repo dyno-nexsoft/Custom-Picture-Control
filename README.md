@@ -69,7 +69,7 @@ Nếu bạn chụp ảnh RAW (`.NEF`), bạn có thể áp dụng các bộ lọ
 
 ## 🛠️ Công cụ phát triển (For Developers)
 
-Repository này tích hợp sẵn bộ mã nguồn bằng ngôn ngữ Dart để tự động tính toán bảng màu LUT 256 phần tử tuyến tính (Linear Interpolation) và xuất ra file nhị phân `.NCP` chuẩn xác:
+Repository này tích hợp sẵn bộ mã nguồn bằng ngôn ngữ Dart để tự động tính toán bảng LUT 256 phần tử bằng spline bậc ba đơn điệu (khớp đúng các điểm mốc Custom Curve), kiểm tra các thông số đúng phạm vi Picture Control 1.0 (Saturation/Hue −3..+3, Sharpening 0..9, mã Filter/Toning Monochrome) và xuất ra file nhị phân `.NCP` chuẩn xác:
 
 - **Môi trường yêu cầu**: Đã cài đặt [Dart SDK](https://dart.dev/get-dart).
 - **Cài đặt thư viện**:

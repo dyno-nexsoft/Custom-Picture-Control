@@ -48,32 +48,39 @@ void main(List<String> args) {
 
     if (ncp.baseProfileId == 0x064D) {
       final filters = {
-        0: 'OFF',
-        1: 'YELLOW',
-        2: 'ORANGE',
-        3: 'RED',
-        4: 'GREEN',
-        0xFF: 'N/A'
+        NcpFilter.off: 'OFF',
+        NcpFilter.yellow: 'YELLOW',
+        NcpFilter.orange: 'ORANGE',
+        NcpFilter.red: 'RED',
+        NcpFilter.green: 'GREEN',
+        ncpNotApplicable: 'N/A'
       };
       final toningStyles = {
-        0: 'B/W (Trắng đen)',
-        1: 'SEPIA (Nâu đỏ)',
-        2: 'CYANOTYPE (Xanh lục)',
-        3: 'RED',
-        4: 'YELLOW',
-        5: 'GREEN',
-        6: 'BLUE GREEN',
-        7: 'BLUE',
-        8: 'PURPLE BLUE',
-        9: 'RED PURPLE',
-        0xFF: 'N/A'
+        NcpToning.bw: 'B/W (Trắng đen)',
+        NcpToning.sepia: 'SEPIA (Nâu đỏ)',
+        NcpToning.cyanotype: 'CYANOTYPE (Xanh lam)',
+        NcpToning.red: 'RED',
+        NcpToning.yellow: 'YELLOW',
+        NcpToning.green: 'GREEN',
+        NcpToning.blueGreen: 'BLUE GREEN',
+        NcpToning.blue: 'BLUE',
+        NcpToning.purpleBlue: 'PURPLE BLUE',
+        NcpToning.redPurple: 'RED PURPLE',
+        ncpNotApplicable: 'N/A'
       };
       print("");
       print("-- Cài đặt Đơn Sắc (Monochrome) --");
       print("Filter        : ${filters[ncp.filter] ?? 'N/A'}");
       print("Toning        : ${toningStyles[ncp.toning] ?? 'N/A'}");
-      print(
-          "Toning Str.   : ${ncp.toning == 0xFF ? 'N/A' : ncp.toningStrength}");
+      print("Toning Str.   : ${formatParam(ncp.toningStrength)}");
+    }
+
+    print("");
+    try {
+      ncp.validate();
+      print("Kiểm tra chuẩn: HỢP LỆ (đúng phạm vi Picture Control 1.0)");
+    } on ArgumentError catch (e) {
+      print("Kiểm tra chuẩn: KHÔNG HỢP LỆ - ${e.message}");
     }
 
     print("");

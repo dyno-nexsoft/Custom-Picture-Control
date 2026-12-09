@@ -1,3 +1,4 @@
+import 'dart:math' show sqrt;
 import 'dart:typed_data';
 
 /// Đại diện cho một điểm mốc trên đường cong tùy chỉnh (Custom Tone Curve).
@@ -10,6 +11,46 @@ class CurvePoint {
   @override
   String toString() => '($input, $output)';
 }
+
+/// Mã cấu hình gốc (Base Picture Control) trong trường 0x24 của file NCP.
+class NcpBase {
+  static const standard = 0x0001;
+  static const neutral = 0x03C2;
+  static const vivid = 0x00C3;
+  static const portrait = 0x0486;
+  static const landscape = 0x04C7;
+  static const monochrome = 0x064D;
+}
+
+/// Giá trị đặc biệt dùng chung cho các thông số (mã hoá 0x80 + giá trị).
+const int ncpNotApplicable = 0xFF; // n/a
+const int ncpUserCurve = 0x01; // Contrast/Brightness do Custom Curve quyết định
+
+/// Kính lọc màu cho Monochrome (FilterEffect).
+class NcpFilter {
+  static const off = 0x80;
+  static const yellow = 0x81;
+  static const orange = 0x82;
+  static const red = 0x83;
+  static const green = 0x84;
+}
+
+/// Hiệu ứng nhuộm màu cho Monochrome (ToningEffect).
+class NcpToning {
+  static const bw = 0x80;
+  static const sepia = 0x81;
+  static const cyanotype = 0x82;
+  static const red = 0x83;
+  static const yellow = 0x84;
+  static const green = 0x85;
+  static const blueGreen = 0x86;
+  static const blue = 0x87;
+  static const purpleBlue = 0x88;
+  static const redPurple = 0x89;
+}
+
+/// Mã hoá một giá trị slider có dấu thành byte (0x80 = 0).
+int ncpValue(int v) => 0x80 + v;
 
 /// Lớp đại diện và phân tích cú pháp/sinh tệp tin Nikon NCP
 class NcpFile {
@@ -126,41 +167,137 @@ class NcpFile {
     }
   }
 
-  /// Tính toán bảng màu tra cứu LUT 256 phần tử tuyến tính (Linear Interpolation).
-  void generateLut(int blackOffset) {
+  bool get isMonochrome => baseProfileId == NcpBase.monochrome;
+
+  /// Kiểm tra các thông số nằm trong phạm vi Picture Control 1.0 cho phép.
+  /// Ném [ArgumentError] nếu có giá trị sai chuẩn.
+  void validate() {
+    void check(bool ok, String msg) {
+      if (!ok) throw ArgumentError('[$name] $msg');
+    }
+
+    bool signedIn(int b, int lo, int hi) => b >= 0x80 + lo && b <= 0x80 + hi;
+
+    check(name.isNotEmpty && name.length <= 19,
+        'Tên phải có 1–19 ký tự (hiện tại ${name.length}).');
+    check(name.codeUnits.every((c) => c >= 0x20 && c <= 0x7E),
+        'Tên chỉ được chứa ký tự ASCII in được.');
+    check(
+        const [
+          NcpBase.standard,
+          NcpBase.neutral,
+          NcpBase.vivid,
+          NcpBase.portrait,
+          NcpBase.landscape,
+          NcpBase.monochrome,
+        ].contains(baseProfileId),
+        'Base profile không hợp lệ: 0x${baseProfileId.toRadixString(16)}.');
+    check(signedIn(sharpening, 0, 9), 'Sharpening phải trong khoảng 0..9.');
+    check(contrast == ncpUserCurve || signedIn(contrast, -3, 3),
+        'Contrast phải trong khoảng -3..+3 hoặc User (Custom Curve).');
+    check(brightness == ncpUserCurve || signedIn(brightness, -1, 1),
+        'Brightness phải trong khoảng -1..+1 hoặc User (Custom Curve).');
+
+    if (isMonochrome) {
+      check(saturation == ncpNotApplicable && hue == ncpNotApplicable,
+          'Monochrome không dùng Saturation/Hue (phải là n/a 0xFF).');
+      check(filter >= NcpFilter.off && filter <= NcpFilter.green,
+          'Filter Effect không hợp lệ: 0x${filter.toRadixString(16)}.');
+      check(toning >= NcpToning.bw && toning <= NcpToning.redPurple,
+          'Toning không hợp lệ: 0x${toning.toRadixString(16)}.');
+      if (toning == NcpToning.bw) {
+        check(toningStrength == ncpNotApplicable,
+            'Toning B&W không có cường độ (phải là n/a 0xFF).');
+      } else {
+        check(signedIn(toningStrength, 1, 7),
+            'Cường độ Toning phải trong khoảng 1..7.');
+      }
+    } else {
+      check(signedIn(saturation, -3, 3), 'Saturation phải trong khoảng -3..+3.');
+      check(signedIn(hue, -3, 3), 'Hue phải trong khoảng -3..+3.');
+      check(
+          filter == ncpNotApplicable &&
+              toning == ncpNotApplicable &&
+              toningStrength == ncpNotApplicable,
+          'Filter/Toning chỉ dùng cho Monochrome (phải là n/a 0xFF).');
+    }
+
+    check(curvePoints.length >= 2 && curvePoints.length <= 20,
+        'Custom Curve cần 2–20 điểm mốc.');
+    for (int i = 0; i < curvePoints.length; i++) {
+      final p = curvePoints[i];
+      check(p.input >= 0 && p.input <= 255 && p.output >= 0 && p.output <= 255,
+          'Điểm curve $p nằm ngoài 0..255.');
+      if (i > 0) {
+        check(p.input > curvePoints[i - 1].input,
+            'Các điểm curve phải có input tăng dần.');
+      }
+    }
+  }
+
+  /// Tính bảng tra cứu LUT 256 phần tử (0..32767) từ các điểm mốc curve.
+  ///
+  /// Dùng nội suy spline bậc ba đơn điệu (Fritsch–Carlson): đường cong mượt
+  /// như trình chỉnh curve của Nikon nhưng không bị vọt lố (overshoot) giữa
+  /// các điểm mốc. LUT luôn khớp đúng với các điểm mốc đã lưu trong file.
+  void generateLut() {
     if (curvePoints.isEmpty) {
       for (int i = 0; i < 256; i++) {
-        lut[i] = (blackOffset + (i / 255.0) * (32767 - blackOffset))
-            .round()
-            .clamp(0, 32767);
+        lut[i] = (i * 32767 / 255).round();
       }
       return;
     }
 
-    final pts = List<CurvePoint>.from(curvePoints);
-    pts.sort((a, b) => a.input.compareTo(b.input));
+    final pts = List<CurvePoint>.from(curvePoints)
+      ..sort((a, b) => a.input.compareTo(b.input));
+    final n = pts.length;
+    final xs = [for (final p in pts) p.input.toDouble()];
+    final ys = [for (final p in pts) p.output.toDouble()];
 
-    if (pts.first.input != 0) {
-      pts.insert(0, CurvePoint(input: 0, output: 0));
+    // Hệ số góc giữa các đoạn và tiếp tuyến tại điểm mốc.
+    final d = List<double>.generate(
+        n - 1, (k) => (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]));
+    final m = List<double>.filled(n, 0);
+    m[0] = d.first;
+    m[n - 1] = d.last;
+    for (int k = 1; k < n - 1; k++) {
+      m[k] = (d[k - 1] * d[k] <= 0) ? 0 : (d[k - 1] + d[k]) / 2;
     }
-    if (pts.last.input != 255) {
-      pts.add(CurvePoint(input: 255, output: 255));
-    }
-
-    int ptIdx = 0;
-    for (int i = 0; i < 256; i++) {
-      while (ptIdx < pts.length - 1 && i > pts[ptIdx + 1].input) {
-        ptIdx++;
+    for (int k = 0; k < n - 1; k++) {
+      if (d[k] == 0) {
+        m[k] = 0;
+        m[k + 1] = 0;
+        continue;
       }
-      final p0 = pts[ptIdx];
-      final p1 = pts[ptIdx + 1];
+      final a = m[k] / d[k];
+      final b = m[k + 1] / d[k];
+      final h = a * a + b * b;
+      if (h > 9) {
+        final t = 3 / sqrt(h);
+        m[k] = t * a * d[k];
+        m[k + 1] = t * b * d[k];
+      }
+    }
 
-      final double t = (i - p0.input) / (p1.input - p0.input);
-      final double outputVal = p0.output + t * (p1.output - p0.output);
+    double curveAt(double x) {
+      if (x <= xs.first) return ys.first;
+      if (x >= xs.last) return ys.last;
+      int k = 0;
+      while (x > xs[k + 1]) {
+        k++;
+      }
+      final h = xs[k + 1] - xs[k];
+      final t = (x - xs[k]) / h;
+      final t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[k] +
+          (t3 - 2 * t2 + t) * h * m[k] +
+          (-2 * t3 + 3 * t2) * ys[k + 1] +
+          (t3 - t2) * h * m[k + 1];
+    }
 
-      lut[i] = (blackOffset + (outputVal / 255.0) * (32767 - blackOffset))
-          .round()
-          .clamp(0, 32767);
+    for (int i = 0; i < 256; i++) {
+      final out = curveAt(i.toDouble()).clamp(0.0, 255.0);
+      lut[i] = (out * 32767 / 255).round().clamp(0, 32767);
     }
   }
 
