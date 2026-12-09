@@ -20,7 +20,7 @@ Dưới đây là danh sách các cấu hình màu đã được thiết lập s
 | <img src="doc/HARCOURT_CLASSIC.jpg" width="160"> | **Harcourt Classic** | `MONOCHROME` | — | Trắng đen studio tương phản cao, highlight kiểu spotlight | [📥](CUSTOMPC/HARCOURT_CLASSIC.NCP) |
 | <img src="doc/HARCOURT_COLOUR.jpg" width="160"> | **Harcourt Colour** | `PORTRAIT` | A2 | Low-key, đen sâu, highlight mềm (soft glow), giảm bão hòa, tông ấm | [📥](CUSTOMPC/HARCOURT_COLOUR.NCP) |
 
-> **Về cột "WB gợi ý"**: file `.NCP` chỉ lưu được đường cong độ sáng, Sharpening, Saturation và Hue. Nó **không lưu được ám màu ấm/lạnh**. Để ra đúng tông như ảnh mẫu, hãy chỉnh thêm White Balance fine-tune trên máy (menu White Balance → chọn chế độ WB → dịch trục **A** (Amber, ấm) / **B** (Blue, lạnh) / **G** (Green) / **M** (Magenta)). Ảnh xem trước trong bảng chỉ mô phỏng phần do file `.NCP` tạo ra, chưa tính WB.
+> **Về cột "WB gợi ý"**: file `.NCP` chỉ lưu được đường cong độ sáng, Sharpening, Saturation và Hue. Nó **không lưu được ám màu ấm/lạnh**. Để ra đúng tông như ảnh mẫu, hãy chỉnh thêm White Balance fine-tune trên máy theo cột này. Xem cách làm ở [Bước 4: Chỉnh White Balance fine-tune](#bước-4-chỉnh-white-balance-fine-tune). Ảnh xem trước trong bảng chỉ mô phỏng phần do file `.NCP` tạo ra, chưa tính WB.
 
 ---
 
@@ -56,6 +56,35 @@ Tải các tệp cấu hình `.NCP` mong muốn từ bảng danh sách phía tr�
 5. Chọn bộ lọc màu bạn muốn lưu và gán vào một trong các ô nhớ trống từ **`C-1`** đến **`C-9`** trên máy ảnh.
 6. Đặt tên hiển thị tùy ý hoặc giữ nguyên và lưu lại. Giờ đây bạn đã có thể chọn bộ lọc màu này trong danh sách Picture Control khi chụp ảnh!
 
+### Bước 4: Chỉnh White Balance fine-tune
+
+File `.NCP` không lưu được ám màu, nên muốn ra đúng tông ấm/lạnh như ảnh mẫu thì cần dịch White Balance (WB) theo cột **WB gợi ý** ở bảng trên.
+
+**Ý nghĩa các trục chỉnh:**
+
+| Trục | Hướng | Tác dụng |
+| :--: | :---- | :------- |
+| **A** | Amber (sang phải) | Ảnh ấm hơn, ngả vàng cam |
+| **B** | Blue (sang trái) | Ảnh lạnh hơn, ngả xanh dương |
+| **G** | Green (lên trên) | Ảnh ngả xanh lá / mint |
+| **M** | Magenta (xuống dưới) | Ảnh ngả hồng tím |
+
+Mỗi nấc trên trục A–B tương đương khoảng 5 mired. Ví dụ `A2` nghĩa là dịch 2 nấc về phía Amber, `B1, G1` nghĩa là dịch 1 nấc về Blue và 1 nấc về Green.
+
+**Các bước trên máy (Z-series và DSLR đời mới):**
+
+1. Bấm **Menu** → vào **Photo Shooting Menu** (menu chụp ảnh) → chọn **White balance**.
+2. Chọn chế độ WB bạn hay dùng (ví dụ **Auto** hoặc **Direct sunlight**), rồi bấm **phải** trên nút đa hướng (multi-selector) để mở lưới tinh chỉnh (fine-tune).
+3. Dùng nút đa hướng di chuyển con trỏ trên lưới: **trái/phải** cho trục B–A, **lên/xuống** cho trục G–M, tới đúng giá trị gợi ý.
+4. Bấm **OK** để lưu. Biểu tượng WB trên màn hình sẽ có thêm dấu hiệu đã tinh chỉnh.
+
+**Lưu ý:**
+
+- Giá trị tinh chỉnh gắn với **chế độ WB**, không gắn với Picture Control. Khi đổi sang bộ lọc khác, nhớ chỉnh lại WB theo bộ lọc đó (hoặc đưa về `0` với các bộ lọc ghi `—`).
+- Nếu máy có chế độ **U1/U2/U3** (User Settings), bạn có thể lưu cả Picture Control lẫn WB đã tinh chỉnh vào một chế độ U để đổi bộ lọc chỉ bằng một lần xoay dial.
+- Với **Harcourt Classic** (trắng đen), WB gần như không ảnh hưởng nên không cần chỉnh.
+- Nếu chụp RAW, bạn vẫn có thể chỉnh lại WB sau trong NX Studio (xem mục bên dưới), nên không cần quá chính xác lúc chụp.
+
 ---
 
 ## 💻 Hướng dẫn sử dụng trên máy tính với NX Studio
@@ -66,6 +95,7 @@ Nếu bạn chụp ảnh RAW (`.NEF`), bạn có thể áp dụng các bộ lọ
 2. Ở bảng chỉnh sửa bên phải, tìm thẻ **Picture Control**.
 3. Chọn danh sách thả xuống và bấm vào **Import Custom Picture Control file...**.
 4. Trỏ tới tệp `.NCP` bạn đã tải về để nạp vào phần mềm và áp dụng lên các ảnh RAW.
+5. Để ra đúng tông như ảnh mẫu, chỉnh thêm **White balance** của ảnh theo cột **WB gợi ý**: kéo về phía ấm (Amber) với các giá trị `A`, về phía lạnh (Blue) với các giá trị `B`.
 
 ---
 
