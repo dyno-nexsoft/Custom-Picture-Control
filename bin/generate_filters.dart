@@ -327,6 +327,10 @@ void main() {
   //                        (-) đỏ -> tím, xanh lá -> vàng,     xanh dương -> lục
   // Thông số curve dưới đây được đo từ ảnh mẫu doc/reference/<TÊN>.jpg: điểm đen (p1),
   // điểm trắng (p99), độ sáng trung vị và độ bão hòa trung bình.
+  // Lưu ý: ảnh mẫu 1 lưu ở hệ màu Display P3; phải chuyển về sRGB trước khi
+  // đo, nếu không độ bão hòa bị đo thấp đi ~15-20%. Ảnh mẫu 2 đã là sRGB.
+  // doc/reference/<TÊN>_2.jpg là bộ ảnh mẫu thứ hai (phong cảnh, nhiều trời
+  // xanh) dùng để đối chiếu; chỉ số màu của bộ này lệch theo nội dung cảnh.
 
   // 1. KP160 (Clear Negative - Kodak Portra 160)
   // Ảnh mẫu: shadow nâng (p1≈31), highlight nén (p99≈234), bão hòa thấp nhất
@@ -348,12 +352,14 @@ void main() {
 
   // 2. KE100 (Rich Negative - Kodak Ektar 100)
   // Ảnh mẫu: đen sâu nhưng không bết (p1≈13), tương phản mạnh (p25≈64,
-  // p75≈207), bão hòa cao (0.27), highlight ấm. WB gợi ý: A1.
+  // p75≈207), bão hòa cao (0.31 sau khi đổi P3 -> sRGB), highlight ấm.
+  // Ảnh mẫu 2 (hải đăng, xe đỏ): đỏ tươi, trời xanh đậm, rất rực (0.43) ->
+  // tăng Saturation lên +2. WB gợi ý: A1.
   final ke100 = NcpFile()
     ..name = "Rich Neg KE100"
     ..baseProfileId = NcpBase.vivid
     ..sharpening = ncpValue(4)
-    ..saturation = ncpValue(1) // Vivid đã rực sẵn, +1 là đủ đậm
+    ..saturation = ncpValue(2) // Vivid + 2: màu đậm, rực như Ektar
     ..hue = ncpValue(0)
     ..curvePoints = [
       CurvePoint(input: 0, output: 10),
@@ -366,12 +372,16 @@ void main() {
 
   // 3. KG200 (Warm Negative - Kodak Gold 200)
   // Ảnh mẫu: sáng, nắng (trung vị ≈157), đen hơi nâng (p1≈12), trắng ≈244,
-  // bão hòa cao (0.31), ám vàng hổ phách rất rõ. WB gợi ý: A2.
+  // bão hòa cao (0.31), ám vàng hổ phách rất rõ.
+  // Ảnh mẫu 2 (doc/reference/KG200_WARM_NEG_2.jpg, phố nắng): bão hòa 0.59,
+  // ám hổ phách mạnh cả ở vùng sáng (R-B ≈+93) lẫn vùng tối (R-B ≈+39,
+  // "amber shadows"). NCP không tô màu riêng vùng tối được, nên tăng WB lên
+  // A3 để ám hổ phách phủ cả shadow. WB gợi ý: A3.
   final kg200 = NcpFile()
     ..name = "Warm Neg KG200"
     ..baseProfileId = NcpBase.standard
     ..sharpening = ncpValue(2)
-    ..saturation = ncpValue(2) // màu nắng đậm
+    ..saturation = ncpValue(3) // màu nắng rất đậm
     ..hue = ncpValue(0) // giữ da tự nhiên; độ ấm lấy từ WB
     ..curvePoints = [
       CurvePoint(input: 0, output: 10),
@@ -380,11 +390,13 @@ void main() {
       CurvePoint(input: 192, output: 206),
       CurvePoint(input: 255, output: 246),
     ];
-  writeProfile(kg200, "KG200_WARM_NEG", wbA: 2);
+  writeProfile(kg200, "KG200_WARM_NEG", wbA: 3);
 
   // 4. NC100 (Classic Negative - Fujifilm Classic Neg)
   // Ảnh mẫu: đen sâu (p1≈2), trắng đầy (p99≈250), tương phản cứng, màu đậm
-  // (0.34), xanh lá ngả teal, đỏ gạch trầm. WB gợi ý: A1.
+  // (0.40 sau khi đổi P3 -> sRGB), xanh lá ngả teal, đỏ gạch trầm.
+  // Ảnh mẫu 2 (cáp treo, hải đăng): trắng/trời trung tính hơi lạnh -> độ ấm
+  // ở ảnh mẫu 1 là do nắng chiều, không phải bộ lọc. WB gợi ý: không chỉnh.
   final nc100 = NcpFile()
     ..name = "Classic Neg NC100"
     ..baseProfileId = NcpBase.standard
@@ -398,7 +410,7 @@ void main() {
       CurvePoint(input: 192, output: 206),
       CurvePoint(input: 255, output: 252),
     ];
-  writeProfile(nc100, "NC100_CLASSIC_NEG", wbA: 1);
+  writeProfile(nc100, "NC100_CLASSIC_NEG");
 
   // 5. CC200 (Classic Positive - Fujifilm positive film)
   // Ảnh mẫu: high-key, rất sáng (trung vị ≈206), shadow nâng (p1≈21), trắng
@@ -420,13 +432,16 @@ void main() {
 
   // 6. NN400 (Nostalgic Negative - Fujifilm Nostalgic Neg)
   // Ảnh mẫu: đen sâu (p1≈1), midtone sáng ấm (trung vị ≈197), highlight
-  // nén mềm (p99≈246), màu vừa phải (0.22), tông nâu hổ phách. WB gợi ý: A1.
+  // nén mềm (p99≈246), màu vừa phải (0.26 sau khi đổi P3 -> sRGB).
+  // Cả 2 bộ ảnh mẫu: trời xanh cyan ngọc, trắng sạch, vùng giữa hơi ngả
+  // xanh (G+17 / G+30), chỉ cam và da là ấm -> bỏ WB ấm và Hue +1 (Hue +
+  // đẩy xanh dương sang tím, ngược với trời cyan). WB gợi ý: không chỉnh.
   final nn400 = NcpFile()
     ..name = "Nostalgic Neg NN400"
     ..baseProfileId = NcpBase.neutral
     ..sharpening = ncpValue(2)
     ..saturation = ncpValue(1)
-    ..hue = ncpValue(1) // đỏ ngả cam: sắc hổ phách
+    ..hue = ncpValue(0) // giữ trời cyan, cam và da tự nhiên
     ..curvePoints = [
       CurvePoint(input: 0, output: 4), // giữ shadow sâu (không matte)
       CurvePoint(input: 64, output: 60),
@@ -434,7 +449,7 @@ void main() {
       CurvePoint(input: 192, output: 204),
       CurvePoint(input: 255, output: 242), // nén highlight dịu
     ];
-  writeProfile(nn400, "NN400_NOSTALGIC_NEG", wbA: 1);
+  writeProfile(nn400, "NN400_NOSTALGIC_NEG");
 
   // 7. HARCOURT_VIBRANT (chân dung rực rỡ, phát sáng)
   // Ảnh mẫu: sáng sạch, đen hơi nâng (p1≈16), trắng gần đầy (≈251), màu

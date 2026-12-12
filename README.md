@@ -8,17 +8,17 @@ Kho lưu trữ các bộ lọc màu tùy chỉnh chuyên dụng dành cho máy �
 
 Dưới đây là danh sách các cấu hình màu đã được thiết lập sẵn. Tải toàn bộ bộ lọc màu tại đây: [📥 CUSTOMPC.zip](https://github.com/dyno-nexsoft/Custom-Picture-Control/releases/latest/download/CUSTOMPC.zip). Muốn tải riêng một bộ lọc, bấm vào tên của nó trong bảng.
 
-- **Ảnh mẫu**: màu mục tiêu mà bộ lọc hướng tới (trích từ ảnh tham chiếu trong `doc/reference/`).
+- **Ảnh mẫu**: màu mục tiêu mà bộ lọc hướng tới (trích từ ảnh tham chiếu trong `doc/reference/`; các file `*_2.jpg` là bộ ảnh mẫu thứ hai dùng để đối chiếu).
 - **Xem trước**: mô phỏng bộ lọc trên bảng màu ColorChecker, **đã cộng WB gợi ý**. So sánh với [ảnh gốc chưa áp bộ lọc](doc/preview/ORIGINAL.jpg).
 
 | Ảnh mẫu | Xem trước | Tên bộ lọc | Profile gốc | WB gợi ý | Phong cách mô phỏng |
 | :---: | :---: | :--- | :--- | :---: | :--- |
 | <img src="doc/sample/KP160_CLEAR_NEG.jpg" width="200"> | <img src="doc/preview/KP160_CLEAR_NEG.jpg" width="200"> | [**Clear Neg KP160**](CUSTOMPC/KP160_CLEAR_NEG.NCP) | `PORTRAIT` | B1, G1 | Kodak Portra 160: shadow nâng mờ sương, highlight nén, màu pastel mát |
-| <img src="doc/sample/KE100_RICH_NEG.jpg" width="200"> | <img src="doc/preview/KE100_RICH_NEG.jpg" width="200"> | [**Rich Neg KE100**](CUSTOMPC/KE100_RICH_NEG.NCP) | `VIVID` | A1 | Kodak Ektar 100: tương phản mạnh, màu đậm, highlight ấm |
-| <img src="doc/sample/KG200_WARM_NEG.jpg" width="200"> | <img src="doc/preview/KG200_WARM_NEG.jpg" width="200"> | [**Warm Neg KG200**](CUSTOMPC/KG200_WARM_NEG.NCP) | `STANDARD` | A2 | Kodak Gold 200: midtone sáng như nắng, màu đậm, tông hổ phách |
-| <img src="doc/sample/NC100_CLASSIC_NEG.jpg" width="200"> | <img src="doc/preview/NC100_CLASSIC_NEG.jpg" width="200"> | [**Classic Neg NC100**](CUSTOMPC/NC100_CLASSIC_NEG.NCP) | `STANDARD` | A1 | Fujifilm Classic Neg: đen sâu, tương phản cứng, xanh lá ngả teal |
+| <img src="doc/sample/KE100_RICH_NEG.jpg" width="200"> | <img src="doc/preview/KE100_RICH_NEG.jpg" width="200"> | [**Rich Neg KE100**](CUSTOMPC/KE100_RICH_NEG.NCP) | `VIVID` | A1 | Kodak Ektar 100: tương phản mạnh, màu rất đậm và rực, highlight ấm |
+| <img src="doc/sample/KG200_WARM_NEG.jpg" width="200"> | <img src="doc/preview/KG200_WARM_NEG.jpg" width="200"> | [**Warm Neg KG200**](CUSTOMPC/KG200_WARM_NEG.NCP) | `STANDARD` | A3 | Kodak Gold 200: midtone sáng như nắng, màu rất đậm, tông hổ phách phủ cả vùng tối |
+| <img src="doc/sample/NC100_CLASSIC_NEG.jpg" width="200"> | <img src="doc/preview/NC100_CLASSIC_NEG.jpg" width="200"> | [**Classic Neg NC100**](CUSTOMPC/NC100_CLASSIC_NEG.NCP) | `STANDARD` | — | Fujifilm Classic Neg: đen sâu, tương phản cứng, xanh lá ngả teal, đỏ gạch trầm |
 | <img src="doc/sample/CC200_CLASSIC_POS.jpg" width="200"> | <img src="doc/preview/CC200_CLASSIC_POS.jpg" width="200"> | [**Classic Pos CC200**](CUSTOMPC/CC200_CLASSIC_POS.NCP) | `NEUTRAL` | B1 | Fujifilm Classic Positive: high-key trong trẻo, ít bão hòa, trời cyan |
-| <img src="doc/sample/NN400_NOSTALGIC_NEG.jpg" width="200"> | <img src="doc/preview/NN400_NOSTALGIC_NEG.jpg" width="200"> | [**Nostalgic Neg NN400**](CUSTOMPC/NN400_NOSTALGIC_NEG.NCP) | `NEUTRAL` | A1 | Fujifilm Nostalgic Neg: đen sâu, midtone ấm, highlight nén dịu |
+| <img src="doc/sample/NN400_NOSTALGIC_NEG.jpg" width="200"> | <img src="doc/preview/NN400_NOSTALGIC_NEG.jpg" width="200"> | [**Nostalgic Neg NN400**](CUSTOMPC/NN400_NOSTALGIC_NEG.NCP) | `NEUTRAL` | — | Fujifilm Nostalgic Neg: đen sâu, sáng mềm, trời xanh cyan, highlight nén dịu |
 | <img src="doc/sample/HARCOURT_VIBRANT.jpg" width="200"> | <img src="doc/preview/HARCOURT_VIBRANT.jpg" width="200"> | [**Harcourt Vibrant**](CUSTOMPC/HARCOURT_VIBRANT.NCP) | `PORTRAIT` | — | Chân dung sáng sạch, phát sáng, màu tươi tự nhiên |
 | <img src="doc/sample/HARCOURT_CLASSIC.jpg" width="200"> | <img src="doc/preview/HARCOURT_CLASSIC.jpg" width="200"> | [**Harcourt Classic**](CUSTOMPC/HARCOURT_CLASSIC.NCP) | `MONOCHROME` | — | Trắng đen studio tương phản cao, highlight kiểu spotlight |
 | <img src="doc/sample/HARCOURT_COLOUR.jpg" width="200"> | <img src="doc/preview/HARCOURT_COLOUR.jpg" width="200"> | [**Harcourt Colour**](CUSTOMPC/HARCOURT_COLOUR.NCP) | `PORTRAIT` | A2 | Low-key, đen sâu, highlight mềm (soft glow), giảm bão hòa, tông ấm |
