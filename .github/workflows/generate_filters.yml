@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout mã nguồn
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cài đặt Dart SDK
         uses: dart-lang/setup-dart@v1
@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Tạo hoặc Cập nhật GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: "Latest Film Recipes Pack"
